@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Week 12: Reinforcement Learning - SEAS 8525</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<style>
+:root {
+  --navy:#1A3A5C; --blue:#0077B6; --teal:#00838F; --green:#00695C;
+  --orange:#E65100; --red:#C62828; --purple:#6A1B9A;
+  --bg:#F5F7FA; --card:#FFFFFF; --border:#DEE2E6;
+  --text:#2D3436; --text-s:#636E72;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:15px;}
+header{background:var(--navy);color:#fff;padding:18px 32px;display:flex;align-items:center;justify-content:space-between;}
+header h1{font-size:1.45rem;font-weight:700;letter-spacing:.3px;}
+header span{font-size:.85rem;opacity:.75;}
+nav{background:#fff;border-bottom:1px solid var(--border);display:flex;gap:0;padding:0 16px;position:sticky;top:0;z-index:100;}
+nav button{border:none;background:none;padding:14px 20px;font-size:.88rem;font-weight:600;color:var(--text-s);cursor:pointer;border-bottom:3px solid transparent;transition:all .2s;}
+nav button.active{color:var(--blue);border-bottom-color:var(--blue);}
+nav button:hover:not(.active){color:var(--text);background:var(--bg);}
+.tab{display:none;padding:28px 32px;max-width:1100px;margin:0 auto;}
+.tab.active{display:block;}
+h2{font-size:1.25rem;color:var(--navy);margin-bottom:6px;}
+h3{font-size:1.05rem;color:var(--navy);margin-bottom:8px;}
+.section{margin-bottom:32px;}
+.section-title{font-size:1.05rem;font-weight:700;color:var(--navy);margin-bottom:14px;padding-bottom:6px;border-bottom:2px solid var(--border);}
+.card{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:18px;box-shadow:0 1px 4px rgba(0,0,0,.05);}
+.cards-row{display:flex;gap:16px;flex-wrap:wrap;}
+.cards-row .card{flex:1;min-width:200px;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:.75rem;font-weight:700;color:#fff;margin-bottom:8px;}
+.b-blue{background:var(--blue);} .b-teal{background:var(--teal);} .b-green{background:var(--green);}
+.b-orange{background:var(--orange);} .b-navy{background:var(--navy);} .b-red{background:var(--red);}
+.b-purple{background:var(--purple);}
+.card .card-title{font-size:.95rem;font-weight:700;margin-bottom:6px;}
+.card p,.card ul{font-size:.88rem;color:var(--text-s);line-height:1.6;}
+.card ul{padding-left:16px;}
+table{width:100%;border-collapse:collapse;font-size:.85rem;}
+th{background:var(--navy);color:#fff;padding:9px 12px;text-align:left;}
+td{padding:8px 12px;border-bottom:1px solid var(--border);}
+tr:hover td{background:#f0f4f8;}
+.off-policy td{background:#f3eeff;}
+.on-policy td{background:#e8f5e9;}
+.quote-box{border-left:4px solid var(--blue);background:#e8f4fd;padding:14px 18px;border-radius:0 6px 6px 0;font-style:italic;color:var(--text);margin-bottom:10px;font-size:.93rem;}
+.quote-box cite{display:block;margin-top:8px;font-style:normal;font-weight:600;font-size:.83rem;color:var(--text-s);}
+.step-row{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--border);}
+.step-row:last-child{border-bottom:none;}
+.step-num{min-width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.9rem;color:#fff;flex-shrink:0;}
+.step-content{flex:1;font-size:.88rem;line-height:1.6;color:var(--text);}
+.step-content strong{color:var(--text);}
+.annotate-box{background:#f8f9fa;border:1px solid var(--border);border-radius:6px;padding:14px 18px;font-size:.87rem;line-height:1.8;}
+.annotate-box .row{display:flex;gap:10px;align-items:center;padding:3px 0;}
+.annotate-box .sym{min-width:280px;font-family:monospace;color:var(--blue);}
+.explore-card{background:linear-gradient(135deg,#e8f4fd,#f0f9ff);border:1px solid #90caf9;border-radius:8px;padding:16px 20px;}
+.correction{border:2px solid var(--red);background:#fff5f5;border-radius:8px;padding:14px 18px;margin-bottom:16px;}
+.correction .correction-title{color:var(--red);font-weight:700;font-size:.9rem;margin-bottom:6px;}
+.correction p{font-size:.87rem;color:var(--text);line-height:1.5;}
+.controls{display:flex;gap:20px;flex-wrap:wrap;align-items:center;margin-bottom:16px;}
+.ctrl-group{display:flex;flex-direction:column;gap:4px;font-size:.83rem;}
+.ctrl-group label{font-weight:600;color:var(--text-s);}
+input[type=range]{width:130px;}
+.btns{display:flex;gap:10px;}
+.btn{padding:9px 18px;border:none;border-radius:6px;font-size:.85rem;font-weight:600;cursor:pointer;transition:opacity .2s;}
+.btn-blue{background:var(--blue);color:#fff;} .btn-teal{background:var(--teal);color:#fff;}
+.btn-red{background:var(--red);color:#fff;}
+.btn:hover{opacity:.85;}
+#qtable-display{width:100%;margin:12px 0;}
+#qtable-display th{text-align:center;} #qtable-display td{text-align:center;font-family:monospace;}
+.terminal-row td{background:#e8f5e9!important;}
+.qcell{transition:background .4s;}
+.qcell.updating{background:#fff176!important;}
+.ep-log{background:#1e272e;color:#dfe6e9;font-family:monospace;font-size:.82rem;padding:12px 14px;border-radius:6px;height:120px;overflow-y:auto;}
+.ep-log .ep-line{padding:2px 0;border-bottom:1px solid #2d3436;}
+.ep-stat{display:flex;gap:24px;margin-bottom:10px;font-size:.88rem;}
+.ep-stat span{font-weight:600;color:var(--navy);}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.algo-compare{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0;}
+.algo-box{border-radius:8px;padding:14px 16px;font-size:.87rem;}
+.algo-box.ql{border:2px solid var(--teal);background:#e0f7fa;}
+.algo-box.sa{border:2px solid var(--green);background:#e8f5e9;}
+.algo-box h4{font-size:.9rem;font-weight:700;margin-bottom:8px;}
+.link-row{margin-top:8px;}
+.link-row a{color:var(--blue);font-size:.83rem;text-decoration:none;}
+.link-row a:hover{text-decoration:underline;}
+.terminal-note{font-size:.83rem;color:var(--green);font-weight:600;}
+.info-note{font-size:.83rem;color:var(--text-s);background:#f8f9fa;border-left:3px solid var(--teal);padding:8px 12px;border-radius:0 4px 4px 0;margin-top:10px;}
+svg text{font-family:'Segoe UI',sans-serif;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Week 12: Reinforcement Learning</h1>
+  <span>SEAS 8525 - Dr. Elbasheer</span>
+</header>
+
+<nav>
+  <button class="active" onclick="showTab('rl')">RL Framework</button>
+  <button onclick="showTab('frameworks')">Frameworks &amp; Algorithms</button>
+  <button onclick="showTab('vacuum')">Vacuum Cleaner</button>
+  <button onclick="showTab('qlearn')">Q-Learning</button>
+  <button onclick="showTab('dqn')">DQN</button>
+  <button onclick="showTab('sarsa')">SARSA</button>
+</nav>
+
+<!-- ===== TAB 1: RL FRAMEWORK ===== -->
+<div id="tab-rl" class="tab active">
+
+  <div class="section">
+    <div class="section-title">The Agent-Environment Loop</div>
+    <div class="card" style="display:flex;justify-content:center;padding:24px;">
+      <svg width="560" height="160" viewBox="0 0 560 160">
+        <rect x="30" y="55" width="140" height="55" rx="8" fill="#1A3A5C"/>
+        <text x="100" y="87" text-anchor="middle" fill="#fff" font-size="15" font-weight="bold">Agent</text>
+        <text x="100" y="103" text-anchor="middle" fill="#90caf9" font-size="11">(policy pi)</text>
+        <rect x="390" y="55" width="140" height="55" rx="8" fill="#00838F"/>
+        <text x="460" y="87" text-anchor="middle" fill="#fff" font-size="15" font-weight="bold">Environment</text>
+        <text x="460" y="103" text-anchor="middle" fill="#b2ebf2" font-size="11">(MDP)</text>
+        <defs>
+          <marker id="arr-o" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#E65100"/>
+          </marker>
+          <marker id="arr-b" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#0077B6"/>
+          </marker>
+          <marker id="arr-g" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#00695C"/>
+          </marker>
+        </defs>
+        <path d="M170,70 Q280,20 390,70" fill="none" stroke="#E65100" stroke-width="2" marker-end="url(#arr-o)"/>
+        <text x="280" y="26" text-anchor="middle" fill="#E65100" font-size="13" font-weight="bold">Action A_t</text>
+        <path d="M390,100 Q280,148 170,100" fill="none" stroke="#0077B6" stroke-width="2" marker-end="url(#arr-b)"/>
+        <text x="225" y="150" text-anchor="middle" fill="#0077B6" font-size="12">State S_{t+1}</text>
+        <path d="M390,108 Q280,160 170,108" fill="none" stroke="#00695C" stroke-width="1.5" stroke-dasharray="5,3" marker-end="url(#arr-g)"/>
+        <text x="335" y="157" text-anchor="middle" fill="#00695C" font-size="12">Reward R_{t+1}</text>
+      </svg>
+    </div>
+    <div class="info-note" style="margin-top:10px;">At each timestep, the agent observes state $S_t$, selects action $A_t$ according to policy $\pi$, and the environment returns next state $S_{t+1}$ and reward $R_{t+1}$.</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Three Pillars of RL</div>
+    <div class="cards-row">
+      <div class="card">
+        <div class="badge b-blue">INTERACT</div>
+        <div class="card-title">Collect Data</div>
+        <p>Each agent uses its policy to interact with the environment and collect experience - trajectories of (state, action, reward) tuples.</p>
+      </div>
+      <div class="card">
+        <div class="badge b-teal">EVALUATE</div>
+        <div class="card-title">Assess Performance</div>
+        <p>Performance is assessed based on collected data using the MDP (or POMDP) framework. How much cumulative reward does the current policy earn?</p>
+      </div>
+      <div class="card">
+        <div class="badge b-green">IMPROVE</div>
+        <div class="card-title">Update Policy</div>
+        <p>The policy is updated based on evaluation to enhance future behavior - more likely to take high-reward actions, less likely to take low-reward ones.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">The Circular Dependency</div>
+    <div class="quote-box">
+      "In supervised learning weights depend on the data. But in reinforcement learning the data depends on the weights and the weights depend on the data..."
+      <cite>-- George Hotz</cite>
+    </div>
+    <div class="card">
+      <p>In supervised learning, the dataset is fixed. Labels do not change when you update your model. In RL, the agent's policy (its weights) determines which states it visits - which determines what data it collects - which changes how its weights update. This feedback loop is what makes RL uniquely challenging. A bad policy visits bad states, collects uninformative data, and may never improve. A good policy creates its own good training signal.</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Why RL is Hard</div>
+    <div class="grid2">
+      <div class="card">
+        <div class="badge b-orange">Sample Inefficiency</div>
+        <p>Deep RL algorithms often require millions of environment interactions. The StarCraft II state space exceeds the number of atoms in the observable universe. Humans learn complex games in hours - RL agents may need weeks of compute.</p>
+      </div>
+      <div class="card">
+        <div class="badge b-red">Exploration vs Exploitation</div>
+        <p>Must balance trying new actions (explore) vs sticking with what works (exploit). Too greedy means getting stuck in a local optimum. Too random means no coherent learning signal accumulates.</p>
+      </div>
+      <div class="card">
+        <div class="badge b-teal">Training Instability</div>
+        <p>RL algorithms show wildly varying performance across Atari games. Results are highly sensitive to random seeds and hyperparameters - a change in learning rate can mean the difference between convergence and divergence.</p>
+      </div>
+      <div class="card">
+        <div class="badge b-navy">Temporal Credit Assignment</div>
+        <p>If a reward arrives 50 steps after the action that caused it, which actions deserve credit? Assigning responsibility backward through time - especially with stochastic transitions - remains a fundamental open challenge.</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== TAB 2: FRAMEWORKS & ALGORITHMS ===== -->
+<div id="tab-frameworks" class="tab">
+
+  <div class="section">
+    <div class="section-title">Popular RL Frameworks</div>
+    <div class="cards-row">
+      <div class="card">
+        <div class="badge b-blue">Ray RLlib</div>
+        <div class="card-title">Scalable Distributed RL</div>
+        <p>Scalable, distributed RL library supporting dozens of algorithms. Runs on single machines or large clusters with minimal code changes.</p>
+        <div class="link-row"><a href="https://docs.ray.io/en/latest/rllib/index.html" target="_blank">docs.ray.io/en/latest/rllib/index.html</a></div>
+      </div>
+      <div class="card">
+        <div class="badge b-teal">Tianshou</div>
+        <div class="card-title">PyTorch RL by Tsinghua ML</div>
+        <p>PyTorch-based RL library by the Tsinghua ML group. Clean modular design makes it easy to mix and match components from different algorithms.</p>
+        <div class="link-row"><a href="https://tianshou.org/en/stable/" target="_blank">tianshou.org/en/stable/</a></div>
+      </div>
+      <div class="card">
+        <div class="badge b-green">Stable-Baselines3</div>
+        <div class="card-title">Best for Getting Started</div>
+        <p>Reliable, well-tested implementations of popular RL algorithms in PyTorch. Consistent API, good defaults, excellent documentation.</p>
+        <div class="link-row"><a href="https://stable-baselines3.readthedocs.io/" target="_blank">stable-baselines3.readthedocs.io/</a></div>
+      </div>
+    </div>
+    <div class="info-note" style="margin-top:12px;">These frameworks handle the Interact/Evaluate/Improve loop for you, providing environment wrappers, algorithm implementations, and training utilities.</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">RL Algorithm Taxonomy</div>
+    <table>
+      <thead>
+        <tr><th>Algorithm</th><th>Type</th><th>Key Idea</th><th>On/Off Policy</th><th>Use When</th></tr>
+      </thead>
+      <tbody>
+        <tr class="off-policy"><td>Q-Learning</td><td>Value-based (tabular)</td><td>Bellman update on Q-table</td><td>Off-policy</td><td>Small discrete state spaces</td></tr>
+        <tr class="on-policy"><td>SARSA</td><td>Value-based (tabular)</td><td>On-policy Q-table update</td><td>On-policy</td><td>When you care about safety during training</td></tr>
+        <tr class="off-policy"><td>DQN</td><td>Value-based (deep)</td><td>Neural network approximates Q-function</td><td>Off-policy</td><td>Large/continuous state spaces (Atari, images)</td></tr>
+        <tr class="off-policy"><td>Double DQN</td><td>Value-based (deep)</td><td>Two networks reduce overestimation bias</td><td>Off-policy</td><td>DQN + stability improvement</td></tr>
+        <tr class="off-policy"><td>Dueling DQN</td><td>Value-based (deep)</td><td>Separate value and advantage streams</td><td>Off-policy</td><td>DQN + better Q estimates</td></tr>
+        <tr class="on-policy"><td>REINFORCE</td><td>Policy gradient</td><td>Directly optimize policy via gradient</td><td>On-policy</td><td>Simple continuous action problems</td></tr>
+        <tr class="on-policy"><td>PPO</td><td>Policy gradient</td><td>Clipped surrogate objective for stable updates</td><td>On-policy</td><td>Most practical tasks (robotics, games)</td></tr>
+        <tr class="on-policy"><td>A2C/A3C</td><td>Actor-Critic</td><td>Actor (policy) + Critic (value function)</td><td>On-policy</td><td>Faster convergence than pure policy gradient</td></tr>
+        <tr class="off-policy"><td>SAC</td><td>Actor-Critic</td><td>Maximum entropy RL - balance reward + exploration</td><td>Off-policy</td><td>Continuous control (robotics)</td></tr>
+        <tr class="off-policy"><td>TD3</td><td>Actor-Critic</td><td>Twin delayed deep deterministic policy gradient</td><td>Off-policy</td><td>Continuous actions, more stable than DDPG</td></tr>
+      </tbody>
+    </table>
+    <div style="display:flex;gap:20px;margin-top:10px;font-size:.8rem;">
+      <span style="display:flex;align-items:center;gap:6px;"><span style="width:14px;height:14px;background:#f3eeff;border:1px solid #9c27b0;display:inline-block;border-radius:2px;"></span>Off-policy</span>
+      <span style="display:flex;align-items:center;gap:6px;"><span style="width:14px;height:14px;background:#e8f5e9;border:1px solid #4caf50;display:inline-block;border-radius:2px;"></span>On-policy</span>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== TAB 3: VACUUM CLEANER ===== -->
+<div id="tab-vacuum" class="tab">
+
+  <div class="section">
+    <div class="section-title">Environment Overview</div>
+    <p style="margin-bottom:16px;font-size:.9rem;color:var(--text-s);">We will use this simple 4-state environment throughout the lecture to show how Q-Learning, DQN, and SARSA each solve the same problem.</p>
+    <div class="card" style="display:flex;justify-content:center;padding:20px;">
+      <svg width="500" height="160" viewBox="0 0 500 160">
+        <!-- Room 1 -->
+        <rect x="20" y="20" width="190" height="120" rx="6" fill="#e8f0f8" stroke="#1A3A5C" stroke-width="2.5"/>
+        <text x="105" y="44" text-anchor="middle" fill="#1A3A5C" font-size="13" font-weight="bold">Room 1</text>
+        <!-- Dirt dots room 1 -->
+        <circle cx="65" cy="112" r="5" fill="#8B6914" opacity=".8"/>
+        <circle cx="85" cy="122" r="4" fill="#8B6914" opacity=".7"/>
+        <circle cx="50" cy="122" r="4" fill="#8B6914" opacity=".6"/>
+        <!-- Robot (circle + eyes) -->
+        <circle cx="130" cy="92" r="22" fill="#1A3A5C" stroke="#fff" stroke-width="1.5"/>
+        <circle cx="122" cy="87" r="4" fill="#fff"/>
+        <circle cx="138" cy="87" r="4" fill="#fff"/>
+        <circle cx="122" cy="87" r="2" fill="#1A3A5C"/>
+        <circle cx="138" cy="87" r="2" fill="#1A3A5C"/>
+        <path d="M120,100 Q130,107 140,100" fill="none" stroke="#fff" stroke-width="1.5"/>
+        <!-- Clean arrow label -->
+        <text x="105" y="14" text-anchor="middle" fill="#00695C" font-size="10" font-weight="bold">Clean: S0 to S2 (+10) TERMINAL</text>
+        <!-- State label -->
+        <text x="105" y="152" text-anchor="middle" fill="#1A3A5C" font-size="10">S0: Room1, Dirty</text>
+        <!-- Room 2 -->
+        <rect x="290" y="20" width="190" height="120" rx="6" fill="#e0f5f5" stroke="#00838F" stroke-width="2.5"/>
+        <text x="385" y="44" text-anchor="middle" fill="#00838F" font-size="13" font-weight="bold">Room 2</text>
+        <!-- Dirt dots room 2 -->
+        <circle cx="330" cy="112" r="5" fill="#8B6914" opacity=".8"/>
+        <circle cx="350" cy="122" r="4" fill="#8B6914" opacity=".7"/>
+        <circle cx="315" cy="120" r="4" fill="#8B6914" opacity=".6"/>
+        <text x="385" y="14" text-anchor="middle" fill="#00695C" font-size="10" font-weight="bold">Clean: S1 to S3 (+10) TERMINAL</text>
+        <text x="385" y="152" text-anchor="middle" fill="#00838F" font-size="10">S1: Room2, Dirty</text>
+        <!-- Arrows between rooms -->
+        <defs>
+          <marker id="arr-nav" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#E65100"/>
+          </marker>
+        </defs>
+        <path d="M210,72 L290,72" fill="none" stroke="#E65100" stroke-width="2" marker-end="url(#arr-nav)"/>
+        <path d="M290,88 L210,88" fill="none" stroke="#E65100" stroke-width="2" marker-end="url(#arr-nav)"/>
+        <text x="250" y="67" text-anchor="middle" fill="#E65100" font-size="11" font-weight="bold">Right</text>
+        <text x="250" y="103" text-anchor="middle" fill="#E65100" font-size="11" font-weight="bold">Left</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">States and Rewards</div>
+    <table>
+      <thead><tr><th>State</th><th>Location</th><th>Status</th><th>Reward</th><th>Terminal?</th></tr></thead>
+      <tbody>
+        <tr><td>S0</td><td>Room 1</td><td>Dirty</td><td>0</td><td>No</td></tr>
+        <tr><td>S1</td><td>Room 2</td><td>Dirty</td><td>0</td><td>No</td></tr>
+        <tr style="background:#e8f5e9;"><td>S2</td><td>Room 1</td><td>Clean</td><td><strong style="color:var(--green);">+10</strong></td><td><span class="terminal-note">YES</span></td></tr>
+        <tr style="background:#e8f5e9;"><td>S3</td><td>Room 2</td><td>Clean</td><td><strong style="color:var(--green);">+10</strong></td><td><span class="terminal-note">YES</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Actions and Transitions</div>
+    <table>
+      <thead><tr><th>State</th><th>Action</th><th>Next State</th><th>Reward</th></tr></thead>
+      <tbody>
+        <tr><td>S0 (Room1, Dirty)</td><td>Left</td><td>S0 (stays - wall)</td><td>0</td></tr>
+        <tr><td>S0 (Room1, Dirty)</td><td>Right</td><td>S1</td><td>0</td></tr>
+        <tr><td>S0 (Room1, Dirty)</td><td>Clean</td><td>S2 (TERMINAL)</td><td><strong style="color:var(--green);">+10</strong></td></tr>
+        <tr><td>S1 (Room2, Dirty)</td><td>Left</td><td>S0</td><td>0</td></tr>
+        <tr><td>S1 (Room2, Dirty)</td><td>Right</td><td>S1 (stays - wall)</td><td>0</td></tr>
+        <tr><td>S1 (Room2, Dirty)</td><td>Clean</td><td>S3 (TERMINAL)</td><td><strong style="color:var(--green);">+10</strong></td></tr>
+        <tr style="background:#e8f5e9;"><td>S2</td><td>-</td><td>Terminal - episode ends</td><td>+10</td></tr>
+        <tr style="background:#e8f5e9;"><td>S3</td><td>-</td><td>Terminal - episode ends</td><td>+10</td></tr>
+      </tbody>
+    </table>
+    <div class="info-note">This is a deterministic environment: each (state, action) pair leads to exactly one next state with probability 1. In stochastic environments, $P(s'|s,a) &lt; 1$ for multiple $s'$.</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">MDP Formal Definition</div>
+    <div class="card">
+      <h3 style="margin-bottom:12px;">The 5-Tuple $\mathcal{M} = (\mathcal{S}, \mathcal{A}, P, R, \gamma)$ Applied Here</h3>
+      <ul style="list-style:none;padding:0;line-height:2.4;font-size:.9rem;">
+        <li>$\mathcal{S}$ = {S0, S1, S2, S3} - 4 states</li>
+        <li>$\mathcal{A}$ = {Left, Right, Clean} - 3 actions</li>
+        <li>$P(s'|s,a)$ = transition probabilities (deterministic here - each transition has probability 1)</li>
+        <li>$R(s,a)$ = reward function (see table above - only Clean in a dirty room gives +10)</li>
+        <li>$\gamma$ = 0.9 - discount factor: reward now is worth more than reward later</li>
+      </ul>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== TAB 4: Q-LEARNING ===== -->
+<div id="tab-qlearn" class="tab">
+
+  <div class="section">
+    <div class="section-title">What is a Q-Value?</div>
+    <div class="card">
+      <p style="margin-bottom:12px;">A Q-value $Q(s,a)$ represents: if I am in state $s$ and take action $a$, what is the total discounted reward I expect from this point forward (following the optimal policy afterward)? The Q-function maps (state, action) pairs to expected returns.</p>
+      <div style="text-align:center;padding:12px 0;">
+        $$Q^*(s,a) = \mathbb{E}\!\left[R_{t+1} + \gamma R_{t+2} + \gamma^2 R_{t+3} + \cdots \,\Big|\, S_t=s,\, A_t=a\right]$$
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">The Q-Table</div>
+    <div class="card">
+      <p style="margin-bottom:12px;font-size:.88rem;color:var(--text-s);">For our vacuum cleaner: 4 states x 3 actions = a 12-entry Q-table. We initialize all values to 0 and update them as the agent explores.</p>
+      <table id="qtable-display">
+        <thead>
+          <tr><th>State</th><th>Left (0)</th><th>Right (1)</th><th>Clean (2)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>S0 - Room1, Dirty</strong></td><td id="qc-0-0" class="qcell">0.000</td><td id="qc-0-1" class="qcell">0.000</td><td id="qc-0-2" class="qcell">0.000</td></tr>
+          <tr><td><strong>S1 - Room2, Dirty</strong></td><td id="qc-1-0" class="qcell">0.000</td><td id="qc-1-1" class="qcell">0.000</td><td id="qc-1-2" class="qcell">0.000</td></tr>
+          <tr class="terminal-row"><td><strong>S2 - Room1, Clean (TERMINAL)</strong></td><td id="qc-2-0" class="qcell">0.000</td><td id="qc-2-1" class="qcell">0.000</td><td id="qc-2-2" class="qcell">0.000</td></tr>
+          <tr class="terminal-row"><td><strong>S3 - Room2, Clean (TERMINAL)</strong></td><td id="qc-3-0" class="qcell">0.000</td><td id="qc-3-1" class="qcell">0.000</td><td id="qc-3-2" class="qcell">0.000</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">From Bellman to Q-Learning</div>
+    <div class="card">
+      <div class="step-row">
+        <div class="step-num" style="background:var(--blue);">1</div>
+        <div class="step-content">
+          <strong>Bellman Optimality Equation (the goal)</strong>
+          $$Q^*(s,a) = \sum_{s'} P(s'|s,a)\!\left[R(s,a,s') + \gamma \max_{a'} Q^*(s',a')\right]$$
+          <p style="margin-top:6px;">This is the THEORETICAL equation RL is trying to solve. The true Q-value of $(s,a)$ equals the expected immediate reward plus the discounted best future value. We cannot compute this directly - we do not know $P(s'|s,a)$.</p>
+        </div>
+      </div>
+      <div class="step-row">
+        <div class="step-num" style="background:var(--teal);">2</div>
+        <div class="step-content">
+          <strong>Use a Sample Instead of the Full Expectation</strong>
+          <p style="margin-bottom:8px;">Instead of summing over all $s'$, we observe ONE transition $(s, a, r, s')$ and use it as an estimate:</p>
+          $$\text{Bellman Target} = r + \gamma \max_{a'} Q(s', a')$$
+          <p>This is an estimate of what $Q(s,a)$ SHOULD be - what it would converge to with infinite data.</p>
+        </div>
+      </div>
+      <div class="step-row">
+        <div class="step-num" style="background:var(--green);">3</div>
+        <div class="step-content">
+          <strong>Update Incrementally (like SGD)</strong>
+          <p style="margin-bottom:8px;">Move the current estimate toward the target by a step of size $\alpha$:</p>
+          $$Q(s,a) \;\leftarrow\; Q(s,a) + \alpha\underbrace{\left[r + \gamma \max_{a'} Q(s', a') - Q(s,a)\right]}_{\text{TD error (how wrong we were)}}$$
+          <p><strong>This IS Q-learning.</strong> Every update is one step of Bellman backup. With sufficient exploration, Q converges to $Q^*$.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Update Rule - Annotated</div>
+    <div class="annotate-box">
+      <div class="row"><span class="sym">$Q(s,a)$</span><span>Current estimate of the value of taking action $a$ in state $s$</span></div>
+      <div class="row"><span class="sym">$r + \gamma \max_{a'} Q(s',a')$</span><span>Bellman target: what $Q(s,a)$ should be, based on this sample</span></div>
+      <div class="row"><span class="sym">$r + \gamma \max_{a'} Q(s',a') - Q(s,a)$</span><span>TD error: how wrong our current estimate is</span></div>
+      <div class="row"><span class="sym">$\alpha$</span><span>Learning rate ($0 &lt; \alpha \leq 1$): how fast to move toward the target</span></div>
+      <div class="row"><span class="sym">$\gamma$</span><span>Discount factor ($0 \leq \gamma &lt; 1$): how much we value future rewards vs. immediate rewards</span></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Epsilon-Greedy Exploration</div>
+    <div class="explore-card">
+      <p style="margin-bottom:8px;font-size:.9rem;">
+        With probability $\varepsilon$: take a <strong style="color:var(--orange);">random action</strong> (EXPLORE the environment).<br>
+        With probability $1-\varepsilon$: take $\arg\max_a Q(s,a)$ (EXPLOIT current knowledge).
+      </p>
+      <p style="font-size:.87rem;color:var(--text-s);">Start with high $\varepsilon$ (e.g., 0.5), decay toward 0 as training progresses. This ensures the agent eventually commits to the learned optimal policy.</p>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Interactive Q-Table Simulation</div>
+    <div class="card">
+      <div class="controls">
+        <div class="ctrl-group">
+          <label>Learning Rate $\alpha$ = <span id="lbl-alpha">0.5</span></label>
+          <input type="range" id="sl-alpha" min="0.1" max="0.9" step="0.1" value="0.5" oninput="document.getElementById('lbl-alpha').textContent=this.value">
+        </div>
+        <div class="ctrl-group">
+          <label>Discount $\gamma$ = <span id="lbl-gamma">0.90</span></label>
+          <input type="range" id="sl-gamma" min="0.5" max="0.99" step="0.01" value="0.90" oninput="document.getElementById('lbl-gamma').textContent=parseFloat(this.value).toFixed(2)">
+        </div>
+        <div class="ctrl-group">
+          <label>Epsilon $\varepsilon$ = <span id="lbl-eps">0.20</span></label>
+          <input type="range" id="sl-eps" min="0.0" max="0.5" step="0.05" value="0.20" oninput="document.getElementById('lbl-eps').textContent=parseFloat(this.value).toFixed(2)">
+        </div>
+        <div class="btns">
+          <button class="btn btn-blue" onclick="runEpisode(1)">Run 1 Episode</button>
+          <button class="btn btn-teal" onclick="runEpisode(10)">Run 10 Episodes</button>
+          <button class="btn btn-red" onclick="resetQ()">Reset</button>
+        </div>
+      </div>
+      <div class="ep-stat">
+        <div>Episodes: <span id="ep-count">0</span></div>
+        <div>Last Reward: <span id="ep-reward">-</span></div>
+      </div>
+      <div class="ep-log" id="ep-log"><div class="ep-line" style="color:#74b9ff;">Ready. Click "Run 1 Episode" to start.</div></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== TAB 5: DQN ===== -->
+<div id="tab-dqn" class="tab">
+
+  <div class="section">
+    <div class="section-title">Why Q-Tables Fail at Scale</div>
+    <div class="two-col">
+      <div class="card">
+        <div class="badge b-green">Q-Table Works When</div>
+        <ul style="font-size:.88rem;padding-left:16px;line-height:2.2;">
+          <li>State space is small and discrete</li>
+          <li>States can be indexed as integers</li>
+          <li>Vacuum cleaner: only 4 states - trivial</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="badge b-red">Q-Table Fails When</div>
+        <ul style="font-size:.88rem;padding-left:16px;line-height:2.2;">
+          <li>Atari screen: $84 \times 84 \times 3 = 21{,}168$ values per frame</li>
+          <li>Robot sensor: continuous joint coordinates</li>
+          <li>Cannot store a table entry for every $(s,a)$ pair</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">DQN Key Idea</div>
+    <div class="card">
+      <p style="margin-bottom:10px;">Replace the Q-table with a neural network $Q(s,a;\theta)$ parameterized by weights $\theta$. Input: state encoding. Output: one Q-value per action. The network <em>approximates</em> the Q-function and generalizes between similar states.</p>
+      <div style="background:#f8f9fa;border-radius:6px;padding:12px 16px;font-size:.88rem;margin-top:10px;">
+        <strong>For our vacuum cleaner:</strong> Input is a one-hot state vector $[1,0,0,0]$ for S0. Output is $[Q(s,\text{Left}),\; Q(s,\text{Right}),\; Q(s,\text{Clean})]$ - three numbers, one per action. This replaces the table lookup with a forward pass.
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Two Key Innovations</div>
+    <div class="correction">
+      <div class="correction-title">Clarification: How Many Networks in DQN?</div>
+      <p>DQN has exactly <strong>two</strong> networks: the Online Network and the Target Network. The "acting phase" and "training phase" both use the same Online Network - they are not separate networks. The Target Network exists solely to stabilize the Bellman target computation by providing fixed weights during a training window.</p>
+    </div>
+    <div class="cards-row">
+      <div class="card" style="border-top:3px solid var(--blue);">
+        <div class="badge b-blue">Online Network $Q(s,a;\theta)$</div>
+        <ul style="font-size:.87rem;padding-left:16px;line-height:2.2;">
+          <li>Actively trained via backpropagation every step</li>
+          <li>Also used during acting to choose actions ($\varepsilon$-greedy)</li>
+          <li>This is the network you keep after training</li>
+        </ul>
+      </div>
+      <div class="card" style="border-top:3px solid var(--orange);">
+        <div class="badge b-orange">Target Network $Q(s,a;\theta^-)$</div>
+        <ul style="font-size:.87rem;padding-left:16px;line-height:2.2;">
+          <li>Frozen copy of the online network</li>
+          <li>Used ONLY to compute stable Bellman targets $y$</li>
+          <li>Updated every $N$ steps: $\theta^- \leftarrow \theta$</li>
+        </ul>
+      </div>
+      <div class="card" style="border-top:3px solid var(--teal);">
+        <div class="badge b-teal">Experience Replay Buffer</div>
+        <ul style="font-size:.87rem;padding-left:16px;line-height:2.2;">
+          <li>Stores $(s, a, r, s')$ tuples (typically 1M capacity)</li>
+          <li>Random minibatch sampling breaks temporal correlation</li>
+          <li>Essential for stable gradient updates</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">DQN Architecture</div>
+    <div class="card" style="display:flex;justify-content:center;padding:20px;">
+      <svg width="700" height="240" viewBox="0 0 700 240">
+        <defs>
+          <marker id="dqn-o" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#E65100"/>
+          </marker>
+          <marker id="dqn-b" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#0077B6"/>
+          </marker>
+          <marker id="dqn-r" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#C62828"/>
+          </marker>
+          <marker id="dqn-g" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#636E72"/>
+          </marker>
+        </defs>
+        <!-- State input -->
+        <rect x="10" y="88" width="85" height="50" rx="6" fill="#1A3A5C"/>
+        <text x="52" y="108" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">State</text>
+        <text x="52" y="124" text-anchor="middle" fill="#90caf9" font-size="10">Input</text>
+        <!-- Online network layers -->
+        <rect x="120" y="58" width="45" height="110" rx="4" fill="#0077B6" opacity=".9"/>
+        <rect x="178" y="68" width="45" height="90" rx="4" fill="#0077B6" opacity=".7"/>
+        <rect x="236" y="78" width="45" height="70" rx="4" fill="#0077B6" opacity=".55"/>
+        <text x="208" y="50" text-anchor="middle" fill="#0077B6" font-size="12" font-weight="bold">Online Network</text>
+        <!-- Arrow state -> net -->
+        <line x1="95" y1="113" x2="118" y2="113" stroke="#636E72" stroke-width="2" marker-end="url(#dqn-g)"/>
+        <!-- Q-values output box -->
+        <rect x="310" y="73" width="100" height="80" rx="6" fill="#e8f4fd" stroke="#0077B6" stroke-width="1.5"/>
+        <text x="360" y="95" text-anchor="middle" fill="#0077B6" font-size="11" font-weight="bold">Q-values</text>
+        <text x="360" y="111" text-anchor="middle" fill="#636E72" font-size="10">Q_Left</text>
+        <text x="360" y="125" text-anchor="middle" fill="#636E72" font-size="10">Q_Right</text>
+        <text x="360" y="139" text-anchor="middle" fill="#636E72" font-size="10">Q_Clean</text>
+        <line x1="281" y1="113" x2="308" y2="113" stroke="#636E72" stroke-width="2" marker-end="url(#dqn-g)"/>
+        <!-- argmax -> Action -->
+        <rect x="438" y="88" width="100" height="50" rx="6" fill="#E65100"/>
+        <text x="488" y="108" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">argmax</text>
+        <text x="488" y="124" text-anchor="middle" fill="#fff" font-size="10">= Action</text>
+        <line x1="410" y1="113" x2="436" y2="113" stroke="#E65100" stroke-width="2" marker-end="url(#dqn-o)"/>
+        <text x="424" y="107" text-anchor="middle" fill="#E65100" font-size="9">acting</text>
+        <!-- Target network -->
+        <rect x="120" y="185" width="160" height="38" rx="4" fill="none" stroke="#E65100" stroke-width="2" stroke-dasharray="6,3"/>
+        <text x="200" y="208" text-anchor="middle" fill="#E65100" font-size="11" font-weight="bold">Target Network (frozen)</text>
+        <text x="200" y="182" text-anchor="middle" fill="#636E72" font-size="9">copy: theta- = theta every N steps</text>
+        <!-- Replay buffer cylinder -->
+        <ellipse cx="570" cy="185" rx="55" ry="18" fill="#00838F" opacity=".85"/>
+        <rect x="515" y="185" width="110" height="28" fill="#00838F" opacity=".85"/>
+        <ellipse cx="570" cy="213" rx="55" ry="10" fill="#005f67"/>
+        <text x="570" y="203" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">Replay Buffer</text>
+        <!-- Loss -->
+        <text x="360" y="220" text-anchor="middle" fill="#C62828" font-size="11" font-weight="bold">Loss = (y - Q(s,a; theta))^2</text>
+        <text x="360" y="236" text-anchor="middle" fill="#C62828" font-size="10">Backprop to online network only</text>
+        <!-- Arrow target -> y -->
+        <line x1="280" y1="193" x2="340" y2="193" stroke="#E65100" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#dqn-o)"/>
+        <text x="310" y="188" text-anchor="middle" fill="#E65100" font-size="9">target y</text>
+      </svg>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">DQN Training Loop - 7 Steps</div>
+    <div class="card">
+      <div class="step-row">
+        <div class="step-num" style="background:var(--blue);">1</div>
+        <div class="step-content"><strong>Observe</strong> state $s$. Use the Online Network to compute Q-values. Select action via $\varepsilon$-greedy.</div>
+      </div>
+      <div class="step-row">
+        <div class="step-num" style="background:var(--teal);">2</div>
+        <div class="step-content"><strong>Execute</strong> action $a$. Receive reward $r$ and next state $s'$ from the environment.</div>
+      </div>
+      <div class="step-row">
+        <div class="step-num" style="background:var(--green);">3</div>
+        <div class="step-content"><strong>Store</strong> the transition $(s, a, r, s')$ in the Replay Buffer. Oldest entries are discarded when full.</div>
+      </div>
+      <div class="step-row">
+        <div class="step-num" style="background:var(--navy);">4</div>
+        <div class="step-content"><strong>Sample</strong> a random minibatch of 32 transitions from the Replay Buffer. Random sampling breaks temporal correlations.</div>
+      </div>
+      <div class="step-row">
+        <div class="step-num" style="background:var(--orange);">5</div>
+        <div class="step-content">
+          <strong>Compute Bellman targets</strong> using the Target Network (frozen weights $\theta^-$):
+          $$y = r + \gamma \max_{a'} Q(s', a';\theta^-)$$
+        </div>
+      </div>
+      <div class="step-row">
+        <div class="step-num" style="background:var(--red);">6</div>
+        <div class="step-content">
+          <strong>Compute MSE loss</strong> and backpropagate through the Online Network only:
+          $$\mathcal{L}(\theta) = \mathbb{E}\!\left[(y - Q(s,a;\theta))^2\right]$$
+        </div>
+      </div>
+      <div class="step-row">
+        <div class="step-num" style="background:var(--purple);">7</div>
+        <div class="step-content"><strong>Every $N$ steps:</strong> copy online weights to Target Network: $\theta^- \leftarrow \theta$. This keeps Bellman targets stable.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Vacuum Cleaner - DQN Architecture Mapping</div>
+    <div class="card">
+      <ul style="list-style:none;padding:0;line-height:2.4;font-size:.9rem;">
+        <li><strong>Input layer:</strong> 4 neurons - one-hot state: $[1,0,0,0]$ for S0, $[0,1,0,0]$ for S1, etc.</li>
+        <li><strong>Hidden layer:</strong> 8 neurons, ReLU activation</li>
+        <li><strong>Output layer:</strong> 3 neurons representing $Q_\text{Left},\; Q_\text{Right},\; Q_\text{Clean}$</li>
+        <li><strong>Example for S0:</strong> output might be $[0.1,\; 3.2,\; 8.7]$ - take Clean (highest Q-value)</li>
+      </ul>
+      <div class="info-note">For this tiny 4-state environment, DQN is overkill - the Q-table handles it perfectly. DQN shines when state spaces are too large for any table: Atari pixel frames, robot joint angles, sensor arrays.</div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== TAB 6: SARSA ===== -->
+<div id="tab-sarsa" class="tab">
+
+  <div class="section">
+    <div class="section-title">Off-Policy vs On-Policy: The Key Distinction</div>
+    <table>
+      <thead>
+        <tr><th></th><th>Q-Learning (Off-policy)</th><th>SARSA (On-policy)</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Learns</strong></td><td>Optimal policy $Q^*$ regardless of behavior</td><td>Value of the policy currently being followed</td></tr>
+        <tr><td><strong>Update uses</strong></td><td>$\max_{a'} Q(s',a')$ - the best possible next action</td><td>$Q(s',a')$ where $a'$ is the ACTUAL next action taken</td></tr>
+        <tr><td><strong>Explores</strong></td><td>Freely - data can come from any behavior policy</td><td>Must follow the policy it is learning from</td></tr>
+        <tr><td><strong>Conservative?</strong></td><td>No - assumes optimal future behavior</td><td>Yes - accounts for actual exploration noise</td></tr>
+      </tbody>
+    </table>
+    <div class="info-note">Q-learning is called off-policy because it can learn the optimal policy even when following a different behavior policy (e.g., random exploration). SARSA is on-policy: it learns the value of the policy it is actually executing, including all its exploration mistakes.</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">SARSA Update Rule</div>
+    <div class="card" style="margin-bottom:14px;">
+      <p style="margin-bottom:12px;font-size:.88rem;">The 5-tuple that gives SARSA its name: $(S_t,\; A_t,\; R_{t+1},\; S_{t+1},\; A_{t+1})$. You must already know the next action $A_{t+1}$ before performing the update - you commit to it first, then learn.</p>
+      <div style="text-align:center;padding:12px 0;">
+        $$Q(s,a) \;\leftarrow\; Q(s,a) + \alpha\Big[r + \gamma\, Q\!\left(s',\underbrace{a'}_{\text{actual next action}}\right) - Q(s,a)\Big]$$
+      </div>
+    </div>
+
+    <div class="algo-compare">
+      <div class="algo-box ql">
+        <h4>Q-Learning (Off-policy)</h4>
+        $$Q(s,a) \leftarrow Q(s,a) + \alpha\!\left[r + \gamma \max_{a'} Q(s',a') - Q(s,a)\right]$$
+        <p style="margin-top:8px;font-size:.85rem;">Uses the <strong>best possible</strong> future action ($\max$), regardless of what the agent actually does next.</p>
+      </div>
+      <div class="algo-box sa">
+        <h4>SARSA (On-policy)</h4>
+        $$Q(s,a) \leftarrow Q(s,a) + \alpha\!\left[r + \gamma Q(s',a') - Q(s,a)\right]$$
+        <p style="margin-top:8px;font-size:.85rem;">Uses the <strong>actual next action</strong> $a'$ selected by the current policy, including any random exploration choices.</p>
+      </div>
+    </div>
+    <div class="info-note">The ONLY difference: Q-learning uses $\max_{a'}$ (what you WOULD do optimally). SARSA uses $a'$ (what you ACTUALLY do next). This makes SARSA more conservative in risky environments where exploration itself can be costly.</div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Vacuum Cleaner - SARSA vs Q-Learning</div>
+    <div class="card" style="margin-bottom:14px;">
+      <p style="font-size:.88rem;line-height:1.7;">In our vacuum cleaner (deterministic, no danger zones), both algorithms converge to the same optimal policy: always Clean the current room immediately. The difference becomes important in stochastic environments where exploration itself is risky - for example, if random moves could drive a robot off a cliff, SARSA learns to be cautious while Q-learning does not.</p>
+    </div>
+    <table>
+      <thead>
+        <tr><th>Step</th><th>Q-Learning</th><th>SARSA</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>In S0, took Clean, arrived at S2 (+10)</td>
+          <td>Update $Q(S0, \text{Clean})$ using $\max$ over S2 actions (0, since terminal)</td>
+          <td>Update $Q(S0, \text{Clean})$ using $Q(S2, a')$ where $a'$ is the actual next action chosen</td>
+        </tr>
+        <tr>
+          <td>Bootstrap from</td>
+          <td>Best possible future action</td>
+          <td>Actual next action chosen by the current policy</td>
+        </tr>
+        <tr>
+          <td>Converges to</td>
+          <td>Optimal $Q^*$ directly</td>
+          <td>$Q^\pi$ for the policy $\pi$ being followed</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="section">
+    <div class="section-title">When to Use Each</div>
+    <div class="cards-row">
+      <div class="card" style="border-top:3px solid var(--teal);">
+        <div class="badge b-teal">Use Q-Learning</div>
+        <div class="card-title">Off-Policy</div>
+        <ul style="font-size:.87rem;padding-left:16px;line-height:2.2;">
+          <li>When learning from replayed experience (DQN)</li>
+          <li>When you want the globally optimal policy</li>
+          <li>When exploration risk is acceptable</li>
+        </ul>
+      </div>
+      <div class="card" style="border-top:3px solid var(--green);">
+        <div class="badge b-green">Use SARSA</div>
+        <div class="card-title">On-Policy</div>
+        <ul style="font-size:.87rem;padding-left:16px;line-height:2.2;">
+          <li>When safe exploration matters (robotics, medical)</li>
+          <li>When you want the agent to learn cautiously</li>
+          <li>When policy stability during training is required</li>
+        </ul>
+      </div>
+      <div class="card" style="border-top:3px solid var(--purple);">
+        <div class="badge b-purple">Use PPO / SAC</div>
+        <div class="card-title">Actor-Critic</div>
+        <ul style="font-size:.87rem;padding-left:16px;line-height:2.2;">
+          <li>When you need continuous action spaces</li>
+          <li>When you need scalable on-policy learning</li>
+          <li>Better sample efficiency than tabular methods</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+function showTab(id) {
+  document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('active'); });
+  document.querySelectorAll('nav button').forEach(function(b){ b.classList.remove('active'); });
+  document.getElementById('tab-' + id).classList.add('active');
+  var ids = ['rl','frameworks','vacuum','qlearn','dqn','sarsa'];
+  document.querySelectorAll('nav button')[ids.indexOf(id)].classList.add('active');
+}
+
+// Q-Learning simulation
+var qtab = [[0,0,0],[0,0,0],[0,0,0],[0,0,0]];
+var epCount = 0;
+
+var transitions = {
+  '0_0': {ns:0, r:0},
+  '0_1': {ns:1, r:0},
+  '0_2': {ns:2, r:10},
+  '1_0': {ns:0, r:0},
+  '1_1': {ns:1, r:0},
+  '1_2': {ns:3, r:10}
+};
+var terminal = {2:true, 3:true};
+var actionNames = ['Left','Right','Clean'];
+var stateNames = ['S0','S1','S2','S3'];
+
+function maxQ(s) {
+  return Math.max(qtab[s][0], qtab[s][1], qtab[s][2]);
+}
+
+function epsilonGreedy(s, eps) {
+  if (Math.random() < eps) {
+    return Math.floor(Math.random() * 3);
+  }
+  var best = 0;
+  for (var a = 1; a < 3; a++) {
+    if (qtab[s][a] > qtab[s][best]) best = a;
+  }
+  return best;
+}
+
+function flashCell(s, a) {
+  var el = document.getElementById('qc-' + s + '-' + a);
+  if (!el) return;
+  el.classList.add('updating');
+  setTimeout(function(){ el.classList.remove('updating'); }, 400);
+}
+
+function updateCellDisplay(s, a) {
+  var el = document.getElementById('qc-' + s + '-' + a);
+  if (el) el.textContent = qtab[s][a].toFixed(3);
+}
+
+function runEpisode(n) {
+  var alpha = parseFloat(document.getElementById('sl-alpha').value);
+  var gamma = parseFloat(document.getElementById('sl-gamma').value);
+  var eps   = parseFloat(document.getElementById('sl-eps').value);
+  var logEl = document.getElementById('ep-log');
+  var lastLog = '';
+  var lastReward = 0;
+
+  for (var ep = 0; ep < n; ep++) {
+    var s = Math.floor(Math.random() * 2);
+    var totalR = 0;
+    var steps = 0;
+    var epSteps = '';
+
+    while (!terminal[s] && steps < 20) {
+      var a = epsilonGreedy(s, eps);
+      var key = s + '_' + a;
+      var t = transitions[key];
+      var ns = t.ns, r = t.r;
+
+      var futureQ = terminal[ns] ? 0 : gamma * maxQ(ns);
+      var td = r + futureQ - qtab[s][a];
+      qtab[s][a] += alpha * td;
+      flashCell(s, a);
+      updateCellDisplay(s, a);
+
+      totalR += r;
+      epSteps += stateNames[s] + '--(' + actionNames[a] + ')-->' + stateNames[ns] + ' ';
+      s = ns;
+      steps++;
+    }
+
+    epCount++;
+    lastReward = totalR;
+    lastLog = 'Ep ' + epCount + ': ' + epSteps.trim() + ' | total=' + totalR.toFixed(1);
+  }
+
+  document.getElementById('ep-count').textContent = epCount;
+  document.getElementById('ep-reward').textContent = lastReward.toFixed(1);
+
+  var lines = logEl.querySelectorAll('.ep-line');
+  var kept = [];
+  for (var i = 0; i < Math.min(lines.length, 4); i++) kept.push(lines[i].outerHTML);
+  logEl.innerHTML = '<div class="ep-line">' + lastLog + '</div>' + kept.join('');
+}
+
+function resetQ() {
+  qtab = [[0,0,0],[0,0,0],[0,0,0],[0,0,0]];
+  epCount = 0;
+  for (var s = 0; s < 4; s++) {
+    for (var a = 0; a < 3; a++) {
+      var el = document.getElementById('qc-' + s + '-' + a);
+      if (el) el.textContent = '0.000';
+    }
+  }
+  document.getElementById('ep-count').textContent = '0';
+  document.getElementById('ep-reward').textContent = '-';
+  document.getElementById('ep-log').innerHTML = '<div class="ep-line" style="color:#74b9ff;">Reset complete. Q-table cleared to all zeros.</div>';
+}
+</script>
+
+<script>
+(function(){
+  function rm(el){
+    if(window.renderMathInElement)
+      renderMathInElement(el,{
+        delimiters:[
+          {left:'$$',right:'$$',display:true},
+          {left:'$',right:'$',display:false}
+        ],
+        throwOnError:false
+      });
+  }
+  document.addEventListener('DOMContentLoaded',function(){
+    rm(document.body);
+  });
+  window.renderMath = rm;
+})();
+</script>
+</body>
+</html>
